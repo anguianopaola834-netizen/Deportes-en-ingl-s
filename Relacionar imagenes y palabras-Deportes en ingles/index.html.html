@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Juego de Vocabulario</title>
+    <style>
+        body {
+            font-family: 'Comic Sans MS', 'Arial', sans-serif;
+            background-color: #e0f7fa; /* Fondo azul pastel muy suave */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0;
+            padding: 20px;
+            color: #006064;
+        }
+        
+        h1 { font-size: 28px; text-align: center; margin-bottom: 5px; }
+        .instrucciones { color: #00838f; margin-bottom: 25px; font-size: 18px; }
+        
+        /* Botón de control de audio más amigable */
+        #music-btn {
+            background-color: #ffb74d; /* Naranja pastel vibrante */
+            color: #fff3e0;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: transform 0.2s, background-color 0.3s;
+        }
+        #music-btn:hover { background-color: #ffa726; transform: scale(1.05); }
+
+        .game-container {
+            display: flex;
+            justify-content: space-around;
+            width: 100%;
+            max-width: 900px;
+            margin-top: 10px;
+        }
+        
+        .column {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* Tarjetas de Palabras en minúsculas */
+        .word-card {
+            background-color: #ffffff;
+            color: #006064;
+            border: 3px solid #26c6da;
+            border-radius: 12px;
+            padding: 15px 30px;
+            font-size: 24px;
+            font-weight: bold;
+            cursor: grab;
+            text-align: center;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+            user-select: none;
+            width: 150px;
+            transition: transform 0.2s;
+        }
+        .word-card:hover { transform: translateY(-3px); }
+        .word-card:active { cursor: grabbing; transform: translateY(0); }
+
+        /* Contenedores de Destino */
+        .image-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background-color: #ffffff;
+            border: 3px solid #b2ebf2;
+            border-radius: 16px;
+            padding: 15px;
+            width: 350px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+        }
+        
+        .image-container img {
+            width: 120px;
+            height: 120px;
+            object-fit: cover;
+            border-radius: 12px;
+            border: 2px solid #e0f7fa;
+        }
+
+        /* Zona donde se suelta la palabra */
+        .drop-zone {
+            flex-grow: 1;
+            min-height: 60px;
+            border-radius: 10px;
+            background-color: #f1f8e9; /* Verde muy clarito */
+            border: 2px dashed #aed581;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        /* Estilo al acertar */
+        .correct {
+            background-color: #aed581 !important;
+            border-color: #8bc34a !important;
+            color: #33691e;
+            box-shadow: none;
+            width: 100%;
+            margin: 0;
+            padding: 10px 0;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Asocia la palabra con su imagen</h1>
+    <div class="instrucciones">Arrastra la palabra hacia el recuadro verde</div>
+
+    <audio id="bg-music" loop>
+        <source src="melodia.mp3.mp3" type="audio/mpeg">
+    </audio>
+    <button id="music-btn">🎵 Encender Música</button>
+
+    <div class="game-container">
+        <div class="column" id="words-column">
+            <div class="word-card" draggable="true" id="word-skating">skating</div>
+            <div class="word-card" draggable="true" id="word-swimming">swimming</div>
+            <div class="word-card" draggable="true" id="word-sailing">sailing</div>
+            <div class="word-card" draggable="true" id="word-surfing">surfing</div>
+            <div class="word-card" draggable="true" id="word-skiing">skiing</div>
+        </div>
+
+        <div class="column">
+            <div class="image-container" data-match="word-sailing">
+                <img src="sailing.jpg.jpg" alt="sailing">
+                <div class="drop-zone" id="zone-sailing"></div>
+            </div>
+            
+            <div class="image-container" data-match="word-skating">
+                <img src="skating.jpg.jpg" alt="skating">
+                <div class="drop-zone" id="zone-skating"></div>
+            </div>
+
+            <div class="image-container" data-match="word-skiing">
+                <img src="skiing.jpg.jpg" alt="skiing">
+                <div class="drop-zone" id="zone-skiing"></div>
+            </div>
+
+            <div class="image-container" data-match="word-surfing">
+                <img src="surfing.jpg.jpg" alt="surfing">
+                <div class="drop-zone" id="zone-surfing"></div>
+            </div>
+
+            <div class="image-container" data-match="word-swimming">
+                <img src="swimming.jpg.jpg" alt="swimming">
+                <div class="drop-zone" id="zone-swimming"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Control de Audio ---
+        const bgMusic = document.getElementById('bg-music');
+        const musicBtn = document.getElementById('music-btn');
+        let isPlaying = false;
+
+        musicBtn.addEventListener('click', () => {
+            if (isPlaying) {
+                bgMusic.pause();
+                musicBtn.innerText = "🎵 Encender Música";
+                musicBtn.style.backgroundColor = "#ffb74d";
+            } else {
+                bgMusic.play();
+                musicBtn.innerText = "🔇 Apagar Música";
+                musicBtn.style.backgroundColor = "#ef5350"; // Cambia a rojo suave al apagar
+            }
+            isPlaying = !isPlaying;
+        });
+
+        // --- Lógica de Arrastrar y Soltar ---
+        const wordCards = document.querySelectorAll('.word-card');
+        const imageContainers = document.querySelectorAll('.image-container');
+
+        wordCards.forEach(card => {
+            card.addEventListener('dragstart', dragStart);
+        });
+
+        imageContainers.forEach(container => {
+            const dropZone = container.querySelector('.drop-zone');
+            dropZone.addEventListener('dragover', dragOver);
+            dropZone.addEventListener('drop', (e) => dropElement(e, container));
+        });
+
+        function dragStart(e) {
+            e.dataTransfer.setData('text/plain', e.target.id);
+        }
+
+        function dragOver(e) {
+            e.preventDefault();
+        }
+
+        function dropElement(e, container) {
+            e.preventDefault();
+            const draggedId = e.dataTransfer.getData('text/plain');
+            const draggedElement = document.getElementById(draggedId);
+            const correctMatch = container.getAttribute('data-match');
+            const dropZone = container.querySelector('.drop-zone');
+
+            // Validación de acierto
+            if (draggedId === correctMatch) {
+                dropZone.appendChild(draggedElement);
+                draggedElement.setAttribute('draggable', 'false');
+                draggedElement.classList.add('correct');
+                draggedElement.style.cursor = 'default';
+            }
+        }
+    </script>
+</body>
+</html>
